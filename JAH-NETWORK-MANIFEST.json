@@ -3,7 +3,7 @@
   "official_name": "JAH Wiki",
   "repo": "justinahiggins614-cmyk/jah-wiki",
   "live_url": "https://justinahiggins614-cmyk.github.io/jah-wiki/",
-  "site_count": 39,
+  "site_count": 40,
   "sites": [
     {
       "n": 1,
@@ -199,6 +199,11 @@
       "n": 39,
       "name": "The Signature AI",
       "url": "https://justinahiggins614-cmyk.github.io/signature-the-ai/"
+    },
+    {
+      "n": 40,
+      "name": "The Technological Singularity",
+      "url": "https://justinahiggins614-cmyk.github.io/technological-singularity/"
     }
   ]
 }
