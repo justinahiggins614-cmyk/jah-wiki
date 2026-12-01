@@ -32,18 +32,44 @@ import gzip, io, json, re, sys, urllib.request, datetime
 BASE = "https://justinahiggins614-cmyk.github.io"
 TODAY = datetime.date.today().isoformat()
 
+def _fetch(url, timeout):
+    # GitHub Pages sometimes truncates a large download mid-stream
+    # (http.client.IncompleteRead ~17-20MB into the 22MB spec index).
+    # Retry the whole fetch a few times; if urllib keeps truncating,
+    # fall back to curl, which completes the same download reliably.
+    # A still-failed fetch raises and the script exits without
+    # stamping partial numbers.
+    import subprocess, time
+    last = None
+    for attempt in range(3):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "jah-wiki-restamp", "Accept-Encoding": "gzip"})
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                return r.read()
+        except Exception as e:
+            last = e
+            if attempt < 2:
+                time.sleep(5 * (attempt + 1))
+    try:
+        out = subprocess.run(
+            ["curl", "-sL", "--fail", "--retry", "3", "--retry-delay", "5",
+             "--max-time", str(timeout), "-A", "jah-wiki-restamp", url],
+            capture_output=True, timeout=timeout + 30)
+        if out.returncode == 0 and out.stdout:
+            return out.stdout
+        last = RuntimeError("curl fallback failed (rc=%d)" % out.returncode)
+    except Exception as e:
+        last = e
+    raise last
+
 def get_json(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "jah-wiki-restamp", "Accept-Encoding": "gzip"})
-    with urllib.request.urlopen(req, timeout=60) as r:
-        data = r.read()
+    data = _fetch(url, 60)
     if data[:2] == b"\x1f\x8b":
         data = gzip.decompress(data)
     return json.loads(data.decode("utf-8"))
 
 def get_gz_lines(url):
-    req = urllib.request.Request(url, headers={"User-Agent": "jah-wiki-restamp", "Accept-Encoding": "gzip"})
-    with urllib.request.urlopen(req, timeout=120) as r:
-        data = r.read()
+    data = _fetch(url, 120)
     text = gzip.decompress(data).decode("utf-8")
     return [ln for ln in text.split("\n") if ln.strip()]
 
